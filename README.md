@@ -54,7 +54,9 @@ pip install -e ".[osrm]"
 
 ## Interface web
 
-A versão web usa as três telas do protótipo como base visual. O navegador permite importar famílias em CSV/XLSX, cadastrar famílias com coordenadas, definir prioridades, ativar agentes, gerar o plano semanal, consultar as rotas, baixar CSV e registrar visitas realizadas. O algoritmo continua em Python no servidor; os computadores clientes precisam apenas de navegador.
+A aplicação web em Flask (`acs_routing.web`) serve por padrão o **protótipo de 4 telas do SUS** (`prototipo/`: Início, Novo Planejamento, Plano Atual com mapa vetorial de rotas e Atualização/Fechamento do Dia), conectado aos endpoints REST e de exportação visual/PDF (`/api/status`, `/api/familias`, `/api/planejar`, `/api/planejamento/atual`, `/api/fechamento`, `/api/pdf/plano`, `/api/exportar/pdf`, `/api/imprimir/ficha`). As alterações feitas pelo usuário no protótipo ficam armazenadas em `sessionStorage` apenas enquanto a aba estiver aberta.
+
+As rotas do painel SSR original da versão web continuam disponíveis integralmente em `/painel-legado`, `/novo`, `/planos`, `/planos/<id>/csv`, `/planos/<id>/mapa` e `/planos/<id>/rotas/<agente>/<dia>.gpx` (ou como página inicial definindo `ACS_WEB_LEGACY_UI=1`).
 
 ```bash
 cd acs_routing
@@ -62,6 +64,8 @@ python3 -m venv .venv
 .venv/bin/pip install -e '.[web]'
 .venv/bin/python -m acs_routing.web
 ```
+
+Também é possível iniciar o servidor e abrir o navegador automaticamente a partir da raiz do repositório com `./iniciar_prototipo.sh`.
 
 Abra `http://127.0.0.1:8000`. No Windows, use `python` e `.venv\Scripts\python` em lugar dos comandos Linux. O banco é criado em `acs_routing/instance/acs_web.sqlite3` por padrão; configure `ACS_WEB_DATABASE` para outro caminho persistente. Para servir em outro computador, execute com um servidor WSGI, por exemplo `waitress-serve --listen=127.0.0.1:8080 --call acs_routing.web:create_app`, atrás de um proxy HTTPS. Defina `ACS_WEB_PASSWORD` e uma `ACS_WEB_SECRET_KEY` longa e estável antes de disponibilizar dados reais em rede.
 
@@ -284,8 +288,13 @@ O validador verifica restrições rígidas, totais persistidos e o limite de opt
 | `reports.py` | Relatórios operacionais |
 | `validation.py` | Verificações independentes de rota, atribuição, tempo, recompensa e objetivo principal |
 | `main.py` | Ponto de entrada da CLI |
+| `web.py` | Aplicação Flask principal (`create_app`), SQLite, autenticação, rotas SSR e registro de Blueprints |
+| `prototype_api.py` | Blueprint Flask para o protótipo de 4 telas (`prototipo/`) e endpoints JSON/PDF/HTML (`/api/*`) |
+| `route_planner_service.py` | Serviço de domínio que adapta dados territoriais (UBS Partenon) ao solver GRASP semanal |
+| `route_export.py` | Renderização vetorial de mapas de rota (SVG), fichas A4 imprimíveis e PDFs (ReportLab) |
 | `scripts/validate_osrm.py` | Validação de um servidor OSRM em execução |
 | `scripts/validate_plan.py` | Validação de um plano salvo |
+| `scripts/experimentos_ciclo3.py` | Execução de experimentos computacionais do Ciclo 3 |
 
 ## Estado atual e limitações
 

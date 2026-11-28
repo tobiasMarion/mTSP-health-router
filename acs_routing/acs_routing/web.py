@@ -14,6 +14,7 @@ import json
 import os
 import secrets
 import sqlite3
+import sys
 import tempfile
 import xml.etree.ElementTree as ET
 from dataclasses import asdict, replace
@@ -21,7 +22,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from flask import (
-    Flask, abort, flash, g, redirect, render_template, request, Response,
+    Flask, abort, flash, g, jsonify, redirect, render_template, request, Response,
     session, url_for,
 )
 
@@ -29,6 +30,7 @@ from .config import DEFAULT_CONFIG
 from .desktop_app import process_csv
 from .families_loader import load_families
 from .family_files import spreadsheet_rows
+from .prototype_api import has_local_prototype_ui, register_prototype_routes
 from .reports import weekly_report
 
 
@@ -133,7 +135,10 @@ def _plan(db: sqlite3.Connection, plan_id: int | None = None) -> tuple[sqlite3.R
     return (row, json.loads(row["data"])) if row else (None, None)
 
 
-def create_app(database_path: str | Path | None = None) -> Flask:
+def create_app(
+    database_path: str | Path | None = None,
+    prototipo_dir: str | Path | None = None,
+) -> Flask:
     app = Flask(__name__)
     app.config.update(
         SECRET_KEY=os.environ.get("ACS_WEB_SECRET_KEY") or secrets.token_hex(32),
@@ -143,14 +148,17 @@ def create_app(database_path: str | Path | None = None) -> Flask:
                     or Path(app.instance_path) / "acs_web.sqlite3")
     database.parent.mkdir(parents=True, exist_ok=True)
     _init_db(database)
+    register_prototype_routes(app, Path(prototipo_dir) if prototipo_dir else None)
     password = os.environ.get("ACS_WEB_PASSWORD", "")
 
     @app.before_request
-    def before_request() -> Response | None:
+    def before_request() -> Response | tuple[Response, int] | None:
         g.db = _connect(database)
         if password and request.endpoint not in {"login", "static"} and not session.get("authenticated"):
+            if request.path.startswith("/api/"):
+                return jsonify({"success": False, "error": "Autenticação necessária."}), 401
             return redirect(url_for("login"))
-        if request.method == "POST":
+        if request.method == "POST" and not request.path.startswith("/api/"):
             sent = request.form.get("csrf_token", "")
             expected = session.get("csrf_token", "")
             if not expected or not hmac.compare_digest(sent, expected):
@@ -188,8 +196,7 @@ def create_app(database_path: str | Path | None = None) -> Flask:
         session.clear()
         return redirect(url_for("login"))
 
-    @app.get("/")
-    def dashboard() -> str:
+    def _render_legacy_dashboard() -> str:
         db = g.db
         plan_row, plan = _plan(db)
         total = db.execute("SELECT COUNT(*) FROM families").fetchone()[0]
@@ -201,6 +208,16 @@ def create_app(database_path: str | Path | None = None) -> Flask:
             ).fetchone()[0]
         return render_template("dashboard.html", plan_row=plan_row, plan=plan,
                                family_count=total, agent_count=active, completed=completed)
+
+    @app.get("/")
+    def dashboard() -> Response | str:
+        if os.environ.get("ACS_WEB_LEGACY_UI") != "1" and has_local_prototype_ui(app):
+            return redirect("/tela_inicial/code.html")
+        return _render_legacy_dashboard()
+
+    @app.get("/painel-legado")
+    def legacy_dashboard() -> str:
+        return _render_legacy_dashboard()
 
     @app.get("/novo")
     def new_plan() -> str:
@@ -475,4 +492,6 @@ def create_app(database_path: str | Path | None = None) -> Flask:
 
 
 if __name__ == "__main__":
-    create_app().run(host="127.0.0.1", port=8000)
+    host = os.environ.get("ACS_WEB_HOST", "127.0.0.1")
+    port_raw = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("ACS_WEB_PORT", "8000")
+    create_app().run(host=host, port=int(port_raw))
