@@ -1,144 +1,250 @@
-# Adaptação da Aplicação RotaFácil ACS para o Cenário Real do SUS (Atenção Primária à Saúde)
+# Adaptação da Aplicação ao Cenário Real do SUS — Atenção Primária à Saúde
 
-**Documento de Engenharia de Requisitos, Arquitetura e Adequação Operacional**  
-*Data de Emissão:* Novembro de 2026  
-*Sistema:* RotaFácil ACS — Otimização de Roteirização de Visitas Domiciliares (mTSP / GRASP)  
-*Unidade Piloto de Referência:* Unidade Básica de Saúde (UBS) Partenon — Porto Alegre / RS  
+## 1. Contextualização e adaptação à rotina dos ACSs
 
----
+A aplicação foi concebida para apoiar o planejamento e a organização das visitas domiciliares dos Agentes Comunitários de Saúde (ACSs), considerando as particularidades operacionais da Atenção Primária à Saúde (APS) no Sistema Único de Saúde (SUS).
 
-## 1. Diagnóstico e Realidade Operacional da APS no SUS
+Para o cenário de referência, considera-se uma rotina em que os profissionais não dispõem de dispositivos móveis institucionais para utilização durante o trabalho em campo. Dessa forma, a aplicação foi projetada para utilização em ambiente desktop na UBS, com geração de folhas de campo impressas para orientar a execução das visitas.
 
-### 1.1 O Mito do Tablet em Campo e a Realidade da Prancheta de Papel
-Na Atenção Primária à Saúde (APS) brasileira, a grande maioria dos municípios não dispõe de infraestrutura orçamentária ou de segurança pública para equipar os Agentes Comunitários de Saúde (ACS) com dispositivos móveis conectados (tablets ou smartphones corporativos). Mesmo onde iniciativas pontuais de compra de tablets ocorreram, barreiras críticas inviabilizam o uso contínuo em campo:
-- **Risco de Segurança Pública e Assaltos:** Em territórios de vulnerabilidade social elevada (como as microáreas do Morro da Cruz, Vila Maria da Conceição e Beco do Bispo no Partenon), a ostentação de equipamentos eletrônicos coloca a integridade física do agente em perigo.
-- **Topografia, Chuva e Durabilidade:** A rotina do ACS envolve caminhadas em ladeiras íngremes, becos e escadarias, sob intempéries (chuva e sol intenso). Papel e prancheta não descarregam bateria, não quebram ao cair e operam sem necessidade de sinal de rede móvel (3G/4G).
-- **Sobrecarga de Atenção no Vínculo Comunitário:** O foco do ACS na porta da casa do cidadão deve ser a escuta qualificada, aferição de parâmetros (PA, glicemia) e acolhimento humano — não o preenchimento de telas touch screen.
+O fluxo operacional proposto compreende três etapas:
 
-### 1.2 O Ciclo Diário Real de Trabalho (Rotina Híbrida)
-A aplicação deve ser estritamente projetada para a seguinte rotina operacional:
+### 1.1. Início do turno — UBS
 
-```
-┌────────────────────────────────────────────────────────────────────────┐
-│                        CICLO OPERACIONAL DO ACS                        │
-├──────────────────────────┬───────────────────────┬─────────────────────┤
-│   MANHÃ (07h30 - 08h00)  │  CAMPO (08h00 - 16h00)│ TARDE (16h00 - 17h) │
-│        Na UBS            │      No Território    │       Na UBS        │
-├──────────────────────────┼───────────────────────┼─────────────────────┤
-│ • Enfermeiro/Supervisor  │ • Caminhada territorial│ • ACS ou Digitador │
-│   gera planejamento mTSP │   com prancheta física│   acessa Desktop UBS│
-│ • Impressão em lote das  │ • Caneta esferográfica│ • Transcrição rápida│
-│   folhas de campo A4     │ • Anotação de presença│   das fichas de     │
-│ • Entrega das fichas aos │   ou ausência / recusa│   campo no sistema  │
-│   6 agentes da equipe    │ • Aferição de PA/Glic │ • Fechamento do dia │
-└──────────────────────────┴───────────────────────┴─────────────────────┘
-```
+- O responsável pelo planejamento gera ou atualiza a programação semanal de visitas, conforme a necessidade.
+- O sistema disponibiliza as rotas individuais dos agentes, organizadas por dia e microárea.
+- As folhas de campo são impressas e entregues aos respectivos profissionais.
 
----
+### 1.2. Execução das visitas — Campo
 
-## 2. Tratamento de Dados e Conformidade Rigorosa com a LGPD
+- O ACS utiliza a folha de campo impressa como referência para seguir a sequência de visitas planejada.
+- Durante as visitas, registra manualmente as informações pertinentes, incluindo o resultado de cada visita e eventuais ocorrências que possam afetar o planejamento.
 
-### 2.1 Justificativa das Escolhas de Dados no Protótipo Atual
-Para garantir que a aplicação possa ser demonstrada, auditada, desenvolvida e submetida a bancas acadêmicas ou órgãos públicos **sem riscos de infração à Lei Geral de Proteção de Dados (LGPD - Lei nº 13.709/2018)** ou ao Código de Ética Médica:
+### 1.3. Retorno à UBS — Registro no sistema
 
-1. **Eliminação Total de Dados Pessoais Reais (Art. 5º e Art. 11 da LGPD):**
-   - Dados de saúde pública (diagnósticos de hipertensão, diabetes, drogadição, desnutrição e puerpério) são classificados juridicamente como **dados pessoais sensíveis**. 
-   - A veiculação de nomes reais ou prontuários de munícipes em código-fonte, repositórios Git ou protótipos web locais sem termo de consentimento livre e esclarecido (TCLE) e aprovação em Comitê de Ética em Pesquisa (CEP/CONEP) ensejaria graves sanções administrativas e ações judiciais.
-2. **Metodologia de Geração Sintética Territorialmente Preservada:**
-   - **Topografia e Ruas 100% Reais:** As vias públicas, praças e cruzamentos pertencem integralmente à malha urbana real do bairro Partenon em Porto Alegre (ex: *Avenida Bento Gonçalves*, *Rua Paraná*, *Rua Albion*, *Travessa São Bento*, *Vila Maria da Conceição*). Isso preserva a verossimilhança dos tempos de deslocamento e da matriz de distâncias mTSP.
-   - **Famílias e Pacientes 100% Fictícios:** Os nomes dos munícipes foram gerados de forma sintética a partir de prenomes e sobrenomes de domínio público brasileiro, sem correlação com cidadãos reais residentes nos imóveis.
-   - **Cartão Nacional de Saúde (CNS) no Padrão DATASUS de Testes:** Os números de CNS gerados seguem a máscara oficial `70xx.xxxx.xxxx.xxxx`, cuja faixa inicial `70` é convencionada pelo Ministério da Saúde para simulações e testes em ambientes de homologação.
-   - **Distribuição Epidemiológica Realista:** As prevalências de condições crônicas e fatores de vulnerabilidade (Gestante, Menor de 6 meses, Acamado, Hipertensão, Desnutrição) respeitam a proporção real observada em comunidades de periferia urbana segundo a Portaria GM/MS nº 2.436/2017 e a Escala de Vulnerabilidade Familiar de Coelho-Savassi.
+- O ACS ou profissional responsável realiza a transcrição das informações coletadas para a aplicação.
+- O sistema atualiza o histórico de execução das visitas.
+- As informações registradas ficam disponíveis para consulta e elaboração dos próximos planejamentos.
+
+### 1.4. Possibilidade de evolução: aplicação mobile
+
+Futuramente, a aplicação poderá disponibilizar uma interface mobile com funcionamento offline, permitindo que os ACSs registrem diretamente as informações das visitas durante o trabalho em campo, com sincronização posterior dos dados.
+
+Entretanto, sua implementação depende da disponibilização de dispositivos institucionais aos profissionais.
+
+A versão atual mantém, portanto, a utilização em ambiente desktop, com impressão das rotas e posterior registro das informações coletadas.
 
 ---
 
-## 3. Mudanças Necessárias para Adaptação ao Cenário Real de Produção
+## 2. Requisitos técnicos para implantação em ambiente real
 
-### 3.1 Integração Bidirecional com o ecossistema e-SUS APS (PEC / CDS)
-O sistema não deve ser uma "ilha isolada" de dados, mas sim um motor de otimização acoplado ao prontuário municipal.
+As intervenções descritas a seguir representam uma proposta de evolução da arquitetura atual (`acs_routing/acs_routing/`) para viabilizar sua utilização em uma infraestrutura institucional de saúde.
 
-```
-┌────────────────────────────────────────────────────────────────────────┐
-│                   ARQUITETURA DE INTEGRAÇÃO e-SUS APS                  │
-├────────────────────────────────────────────────────────────────────────┤
-│                                                                        │
-│   ┌─────────────────────┐                 ┌────────────────────────┐   │
-│   │   e-SUS APS PEC     │                 │   RotaFácil ACS        │   │
-│   │ (Base Municipal)    │                 │ (Motor mTSP / GRASP)   │   │
-│   └──────────┬──────────┘                 └───────────┬────────────┘   │
-│              │                                        │                │
-│              │ 1. Carga de Famílias / Condições       │                │
-│              │    (FCI / FCDT via CDS Thrift)         │                │
-│              ├───────────────────────────────────────>│                │
-│              │                                        │                │
-│              │                                        │ 2. Otimização  │
-│              │                                        │    Roteirização│
-│              │                                        │    Semanal     │
-│              │                                        │                │
-│              │ 3. Envio dos Atendimentos Diários      │                │
-│              │    (FVDT - Ficha de Visita Domiciliar) │                │
-│              │<───────────────────────────────────────┤                │
-│              │                                                         │
-└──────────────┴─────────────────────────────────────────────────────────┘
-```
+### 2.1. Integração com o e-SUS APS (PEC/CDS)
 
-1. **Entrada (Ingestão de Dados):**
-   - Importação automatizada das famílias a partir das fichas de **Cadastro Individual (FCI)** e **Cadastro Domiciliar e Territorial (FCDT)** do e-SUS APS PEC via exportador CDS Thrift.
-   - Cálculo automático do Score de Risco de cada família (substituindo a digitação manual de diagnósticos por leitura direta dos CID-10 e CIAP-2 já cadastrados pelo médico e enfermeiro da equipe).
-2. **Saída (Retroalimentação do Prontuário):**
-   - No fechamento do turno, o RotaFácil ACS deve empacotar as visitas realizadas e recusadas no formato binário **Apache Thrift FichaVisitaDomiciliarChildThrift** (FVDT - CDS Ficha 03 do Ministério da Saúde).
-   - O e-SUS PEC do município recebe esses pacotes sem intervenção manual, computando a produtividade oficial do ACS para fins de repasse do programa federal **Previne Brasil / APS Digital**.
+O sistema deverá operar como uma ferramenta complementar de planejamento e otimização das visitas domiciliares, utilizando informações provenientes da infraestrutura municipal de saúde e permitindo a atualização dos registros de execução no sistema oficial.
 
-### 3.2 Otimização do Módulo de Digitação Desktop para Fim de Turno
-Como a digitação ocorre após um dia inteiro de esforço físico do agente ou por um digitador que atende múltiplos agentes, a interface deve focar em **ergonomia, velocidade e economia de toques de teclado**:
+A integração deverá respeitar os mecanismos e formatos de interoperabilidade disponibilizados pelo Ministério da Saúde, considerando as particularidades da instalação municipal do e-SUS APS.
 
-1. **Fluxo em 1 Clique para a Maioria dos Domicílios:**
-   - Botão **"Marcar Todas como Realizadas"**: Como 80% a 90% das visitas de rotina programadas são cumpridas com sucesso, o operador marca o lote todo de uma vez e altera manualmente apenas as 1 ou 2 residências onde houve ausência ou recusa.
-2. **Atalhos Rápidos de Teclado (Numpad Oriented):**
-   - Implementação de navegação direta sem uso de mouse:
-     - `[1]` = Realizada
-     - `[2]` = Não visitada / Ausente
-     - `[3]` = Recusa de atendimento
-     - `[Enter]` = Próxima família
-   - Permite transcrever uma folha de 15 paradas em menos de 45 segundos.
-3. **Mecanismo de Fila Local Offline (IndexedDB / LocalStorage):**
-   - Caso o servidor municipal da UBS esteja temporariamente sem conexão com a internet, os fechamentos de fim de dia são salvos criptografados no navegador do desktop e sincronizados assim que a rede restabelecer.
+**Importação de dados (e-SUS APS → `acs_routing`):**
 
-### 3.3 Evolução do Algoritmo de Roteirização (Declividade e Barreiras Urbanas)
-No protótipo atual, a matriz de distâncias considera distâncias calculadas por rotas viárias e aproximação de caminhada. No cenário real da UBS Partenon:
+- Substituir a carga estática de famílias por um processo de atualização dos dados cadastrais e territoriais.
+- Utilizar informações pertinentes à Ficha de Cadastro Individual (FCI) e à Ficha de Cadastro Domiciliar e Territorial (FCDT).
+- Considerar também os registros clínicos necessários à identificação das condições que influenciam a priorização das visitas.
+- Mapear as informações obtidas para o modelo interno da aplicação, associando as condições identificadas às regras de classificação de risco implementadas em `risk.py`.
+- Preservar a possibilidade de revisão e alteração manual dos níveis de risco por profissionais autorizados, com registro da justificativa e do responsável pela intervenção.
 
-1. **Altimetria e Esforço Físico (Topografia Real):**
-   - A região do Morro da Cruz e Vila São Pedro possui declividades acentuadas (> 15% de inclinação). Subir escadarias sob calor consome o triplo do tempo e desgaste físico do que descer.
-   - A função de custo do mTSP deve incorporar **fator de penalidade de ganho de elevação** (via modelo OSRM Pedestrian enriquecido com dados de relevo SRTM/NASA), planejando rotas que comecem nos pontos mais altos e desçam, ou minimizem subidas repetitivas.
-2. **Zonas de Circulação Segura Comunitária:**
-   - O algoritmo deve suportar inclusão de **arestas bloqueadas temporárias** (ex: áreas informadas pelos próprios agentes como temporariamente inviáveis por questões de segurança na comunidade).
+**Exportação dos registros (`acs_routing` → e-SUS APS):**
 
-### 3.4 Arquitetura de Banco de Dados e Segurança de Acesso (RBAC)
-- **Migração do Armazenamento:** Substituir o arquivo local `ultimo_planejamento.json` por um banco relacional transacional robusto (**PostgreSQL 16 + PostGIS**) com isolamento de esquemas por UBS/Distrito Sanitário.
-- **Níveis de Acesso e Governança:**
-  - *Perfil Enfermeiro Supervisor:* Define metas da equipe, aprova e dispara o planejamento semanal, define pacientes com Prioridade Máxima Manual e homologa o fechamento semanal.
-  - *Perfil Agente Comunitário (ACS):* Acessa e imprime seu roteiro, visualiza o mapa da sua microárea e faz a transcrição das suas fichas de campo no desktop.
-  - *Perfil Digitador da UBS:* Possui permissão para lançar fichas em lote de qualquer ACS da unidade.
+- Permitir a transferência dos registros de execução das visitas para o sistema oficial.
+- Considerar a estrutura e os campos da Ficha de Visita Domiciliar e Territorial (FVDT) para representar as informações pertinentes às atividades realizadas pelos ACSs.
+- Garantir a integridade dos registros transmitidos, evitando duplicidade de lançamentos e perda de informações.
+- Permitir a identificação de registros pendentes, transmitidos, rejeitados ou que necessitem de correção.
+- Manter a correspondência entre o planejamento elaborado pela aplicação e os registros efetivamente incorporados ao sistema oficial.
+
+**Questões a resolver:**
+
+- Quais mecanismos de interoperabilidade estão efetivamente disponíveis e autorizados na instalação municipal do e-SUS APS?
+- Quais informações cadastrais, territoriais e clínicas poderão ser acessadas pela aplicação, considerando as permissões institucionais?
+- Quais são as condições de compatibilidade e homologação necessárias para a transmissão dos registros de visitas ao PEC/CDS?
+- Como tratar alterações cadastrais, inconsistências e atualizações realizadas diretamente no sistema oficial?
+
+### 2.2. Segurança, persistência e conformidade com a LGPD
+
+A implantação em ambiente institucional exige a substituição dos mecanismos simplificados de armazenamento do protótipo por uma infraestrutura que assegure a proteção dos dados pessoais e sensíveis, a rastreabilidade das operações e a disponibilidade das informações.
+
+**Persistência e auditoria:**
+
+- Substituir o `sessionStorage` e o SQLite local utilizados no protótipo por um banco de dados institucional.
+- Manter o histórico de planejamentos, visitas realizadas, alterações cadastrais e intervenções manuais.
+- Garantir a segregação dos dados e das permissões de acesso por estabelecimento (CNES), equipe e perfil profissional.
+- Registrar operações relevantes em uma trilha de auditoria, incluindo usuário responsável, data, horário e natureza da alteração.
+- Garantir mecanismos de backup e recuperação das informações.
+
+**Autenticação e autorização:**
+
+- Implementar um mecanismo institucional de identificação dos usuários.
+- Implementar controle de acesso baseado em papéis (RBAC), restringindo funcionalidades e informações conforme as atribuições de cada profissional.
+- Garantir que alterações nos dados e nos parâmetros de planejamento sejam realizadas exclusivamente por usuários autorizados.
+
+**Proteção dos dados:**
+
+- Proteger as informações durante a transmissão e o armazenamento.
+- Restringir a exposição de informações identificáveis nas interfaces, arquivos exportados e registros de aplicação.
+- Estabelecer políticas de retenção, descarte e recuperação dos dados.
+- Garantir a rastreabilidade dos acessos e das operações realizadas com informações pessoais e sensíveis.
+
+**Questões a resolver:**
+
+- Quais requisitos de segurança e governança de dados são estabelecidos pela Secretaria Municipal de Saúde?
+- Quais perfis profissionais poderão acessar, consultar e modificar as informações?
+- Quais são as políticas institucionais de retenção, compartilhamento e descarte dos dados?
+- Como será realizada a segregação das informações entre UBSs, equipes e microáreas?
+
+### 2.3. Geocodificação e roteirização em infraestrutura institucional
+
+Como a aplicação utiliza informações de localização dos domicílios para calcular as rotas, sua implantação deverá considerar requisitos de privacidade, disponibilidade e atualização dos dados geoespaciais.
+
+**Geocodificação e informações territoriais:**
+
+- Utilizar serviços de geocodificação compatíveis com os requisitos de segurança da infraestrutura institucional.
+- Considerar bases oficiais de logradouros e informações cartográficas disponibilizadas pela prefeitura.
+- Garantir a consistência entre os endereços cadastrados e as coordenadas geográficas utilizadas no planejamento.
+- Evitar a exposição de endereços e coordenadas identificáveis de pacientes a serviços públicos externos de geocodificação.
+
+**Cálculo de rotas:**
+
+- Disponibilizar infraestrutura geoespacial compatível com o processamento das rotas dentro do ambiente institucional autorizado.
+- Garantir a atualização periódica das informações cartográficas utilizadas no cálculo de distâncias e tempos estimados de deslocamento.
+- Considerar as características da malha viária e as particularidades geográficas dos territórios atendidos.
+- Garantir a disponibilidade dos serviços de geocodificação e roteirização necessários à execução dos planejamentos.
+
+**Questões a resolver:**
+
+- Quais bases cartográficas e informações territoriais oficiais estão disponíveis para utilização no município?
+- Quais requisitos institucionais devem ser atendidos para proteger as informações de localização dos pacientes?
+
+### 2.4. Validação operacional e parametrização por território
+
+Os parâmetros atualmente definidos em `acs_routing/acs_routing/config.py` deverão ser adaptáveis às características operacionais de cada UBS e de suas respectivas microáreas.
+
+**Parametrização:**
+
+- Permitir a configuração dos tempos estimados de atendimento (`service_time`), pesos de prioridade (`risk_weight`), intervalos-alvo entre visitas (`target_interval`), duração dos turnos (`shift_minutes`) e bônus associados a atrasos (`delay_bonus_per_day`).
+- Persistir as configurações, permitindo ajustes sem necessidade de alterações no código-fonte.
+- Permitir parâmetros específicos por UBS, equipe ou território, quando necessário.
+- Manter o histórico das alterações realizadas nos parâmetros utilizados pelo planejador.
+
+**Validação com os profissionais:**
+
+- Calibrar os parâmetros com base em observações da rotina dos ACSs e na avaliação dos supervisores.
+- Comparar os tempos estimados pelo sistema com os tempos efetivamente observados em campo.
+- Avaliar a qualidade das rotas considerando distância percorrida, quantidade de visitas, distribuição da carga de trabalho e cumprimento das prioridades estabelecidas.
+- Validar as restrições clínicas, legais e de disponibilidade de recursos com os profissionais responsáveis.
+- Avaliar a adequação dos planejamentos às condições reais de trabalho das equipes.
+
+As recomendações geradas pela aplicação deverão permanecer sujeitas à validação dos responsáveis pelo planejamento, não substituindo a avaliação profissional nem os protocolos institucionais de atendimento.
+
+**Questões a resolver:**
+
+- Quais parâmetros devem ser específicos de cada UBS, equipe ou microárea?
+- Quais indicadores serão utilizados para avaliar a qualidade dos planejamentos?
+
+### 2.5. Atualização cadastral e manutenção dos dados territoriais
+
+A utilização contínua da aplicação depende da atualização das informações utilizadas no planejamento. Alterações nos cadastros domiciliares e individuais podem modificar a composição das famílias, suas condições de saúde, sua localização e, consequentemente, as prioridades de atendimento.
+
+Para garantir a consistência dos planejamentos, deverão ser considerados os seguintes requisitos:
+
+- Atualização periódica dos cadastros domiciliares e individuais.
+- Identificação de registros desatualizados, incompletos ou inconsistentes.
+- Inclusão e remoção de famílias do planejamento conforme as alterações territoriais.
+- Atualização das informações geográficas quando houver mudanças de endereço.
+- Preservação do histórico das alterações cadastrais relevantes para a interpretação dos planejamentos anteriores.
+- Identificação de alterações que possam exigir a revisão de planejamentos já elaborados.
+
+**Questões a resolver:**
+
+- Qual deverá ser a frequência de atualização dos dados cadastrais e territoriais?
+- Como identificar alterações que exigem a revisão de um planejamento já gerado?
+- Como tratar registros incompletos ou inconsistentes sem comprometer a execução do planejador?
+
+### 2.6. Acompanhamento da execução das visitas
+
+O planejamento elaborado pela aplicação representa uma previsão operacional e não garante que todas as visitas programadas sejam efetivamente realizadas.
+
+Por esse motivo, o sistema deverá distinguir os estados de planejamento e execução, permitindo registrar diferentes desfechos para as visitas.
+
+Entre as situações que deverão ser contempladas estão:
+
+- Visita planejada.
+- Visita realizada.
+- Cidadão ausente.
+- Visita recusada.
+- Visita não realizada por outros motivos.
+
+O registro desses resultados deverá permitir a atualização do histórico de execução e fornecer informações para os planejamentos seguintes.
+
+**Questões a resolver:**
+
+- Como representar os diferentes desfechos das visitas de acordo com os instrumentos oficiais do e-SUS APS?
+- Quais situações deverão provocar a reprogramação automática ou a revisão manual das visitas?
+- Como avaliar o cumprimento dos planejamentos e identificar recorrências de visitas não realizadas?
 
 ---
 
-## 4. Matriz Comparativa: Protótipo Atual vs. Produção Real
+## 3. Matriz comparativa: protótipo atual vs. cenário de produção
 
-| Componente | Protótipo Atual (Funcional Web) | Sistema em Produção (Cenário Real SUS) |
-| :--- | :--- | :--- |
-| **Ambiente de Uso** | Navegador Web Desktop da UBS | Navegador Web Desktop da UBS (Intranet Municipal) |
-| **Dispositivo de Campo** | Folha de Campo impressa A4 (sem tablet) | Folha de Campo impressa A4 com código QR (sem tablet) |
-| **Fonte de Dados** | CSV sintético territorial (`familias_partenon_microareas_1_8.csv`) | Base PostgreSQL integrada ao e-SUS APS PEC via CDS Thrift |
-| **Privacidade / LGPD** | Nomes e CNS 100% sintéticos (ruas e coordenadas reais) | Dados reais criptografados no banco com controle RBAC e log de auditoria |
-| **Cálculo de Urgência** | Algoritmo determinístico de Sentinelas (R0, R1, R2, R3) + Override | Leitura automática dos registros clínicos da equipe no PEC + Override do enfermeiro |
-| **Roteirização** | GRASP heurístico multiobjetivo em Python com balanceamento semanal | GRASP / mTSP distribuído em fila de tarefas (Celery/Redis) com altimetria |
-| **Registro de Fechamento** | Interface web desktop com 1 clique para "Marcar Todas" + JSON local | Interface desktop otimizada por teclado + geração de pacote Apache Thrift FVDT |
-| **Hardware Necessário** | 1 Computador comum com navegador moderno e impressora A4 | 1 a 2 Computadores compartilhados na UBS e impressora comum |
+| Componente | Protótipo atual | Cenário de produção |
+|---|---|---|
+| **Ambiente de utilização** | Aplicação web em navegador desktop. | Aplicação web hospedada em infraestrutura institucional, acessível nas UBSs autorizadas. |
+| **Dispositivo de campo** | Folha de campo impressa em A4. | Folha de campo impressa em A4, com possibilidade de identificação por QR Code. |
+| **Fonte de dados** | Arquivo CSV com dados sintéticos do território (`familias_partenon_microareas_1_8.csv`). | Dados institucionais atualizados a partir de fontes autorizadas do e-SUS APS e demais sistemas municipais pertinentes. |
+| **Persistência** | `sessionStorage` e SQLite local. | Banco de dados institucional, com backup, controle de acesso e auditoria. |
+| **Privacidade** | Identificadores e dados pessoais sintéticos, com utilização de ruas e coordenadas reais. | Dados reais protegidos por controles de acesso, criptografia e políticas institucionais de segurança. |
+| **Classificação de risco** | Regras determinísticas de sentinelas (R0, R1, R2 e R3), com possibilidade de alteração manual. | Classificação baseada em dados institucionais e regras clínicas validadas, com possibilidade de revisão por profissionais autorizados. |
+| **Planejamento** | Arquitetura hierárquica: otimização geográfica por Nearest Neighbor + 2-opt e planejamento STRIPS/PDDL para restrições clínicas, legais e de recursos. | Arquitetura de planejamento integrada aos dados institucionais, com parametrização territorial e validação operacional. |
+| **Geocodificação e mapas** | Serviços configurados para o ambiente de desenvolvimento. | Serviços geoespaciais institucionais, com bases cartográficas atualizadas e proteção das informações de localização. |
+| **Registro das visitas** | Registro das informações na aplicação após a execução em campo. | Registro integrado ao fluxo institucional, com acompanhamento dos desfechos e compatibilidade com os instrumentos oficiais de registro. |
+| **Autenticação** | Acesso simplificado para demonstração do protótipo. | Autenticação institucional e controle de acesso baseado em papéis (RBAC). |
+| **Configuração** | Parâmetros definidos no código-fonte. | Parâmetros persistidos e configuráveis por UBS, equipe ou território. |
+| **Escalabilidade** | Execução local dos algoritmos e serviços da aplicação. | Infraestrutura institucional dimensionada conforme a quantidade de UBSs, equipes e planejamentos simultâneos. |
 
 ---
 
-## 5. Conclusão e Próximos Passos Recomendados
+## 4. Considerações sobre a evolução arquitetural
 
-A atual versão do **RotaFácil ACS** atende 100% dos requisitos funcionais, de privacidade e de usabilidade para um **piloto operacional realista da Atenção Primária**.
+A evolução para um ambiente de produção deverá preservar a separação de responsabilidades estabelecida na arquitetura atual, mantendo independentes as etapas de otimização geográfica, planejamento clínico-operacional e acompanhamento da execução.
 
-A decisão de basear o sistema em **impressão matinal em papel + fechamento desktop vespertino** alinha a solução com a realidade orçamentária e a rotina de trabalho de mais de 95% das Unidades Básicas de Saúde do Brasil, transformando a roteirização científica em ganho palpável de tempo e equidade no cuidado da população mais vulnerável.
+Essa separação permite que as adaptações necessárias à integração institucional e à infraestrutura de produção sejam realizadas sem comprometer a lógica central do planejador.
+
+### 4.1. Camada de otimização geográfica
+
+Responsável pela organização espacial das visitas domiciliares, considerando a localização dos domicílios, as distâncias entre os pontos e a distribuição das visitas entre os agentes e os períodos de planejamento.
+
+A evolução dessa camada deverá considerar a precisão dos dados geográficos, as características dos territórios e os tempos efetivos de deslocamento.
+
+### 4.2. Camada de planejamento clínico-operacional
+
+Responsável por determinar a viabilidade dos planejamentos a partir das restrições clínicas, legais, temporais e de disponibilidade de recursos.
+
+A utilização de planejamento automatizado permite representar as condições necessárias à execução de determinadas atividades, considerando as qualificações profissionais, os equipamentos disponíveis e as restrições estabelecidas pelos protocolos aplicáveis.
+
+A evolução dessa camada deverá preservar a consistência das restrições representadas e permitir sua validação pelos responsáveis técnicos.
+
+### 4.3. Camada de execução e acompanhamento
+
+Responsável pelo registro dos resultados das visitas, pelo acompanhamento do cumprimento dos planejamentos e pela disponibilização das informações necessárias às próximas execuções do planejador.
+
+A integração dessa camada aos registros institucionais deverá garantir a consistência entre as atividades planejadas, as efetivamente realizadas e os dados registrados no sistema oficial.
+
+---
+
+## 5. Considerações finais
+
+A adaptação da aplicação ao cenário real do SUS envolve não apenas a evolução da infraestrutura tecnológica, mas também a adequação dos fluxos de trabalho, dos mecanismos de integração e dos critérios de planejamento às condições operacionais das equipes de Atenção Primária à Saúde.
+
+A utilização da UBS Partenon como unidade de referência permite contextualizar o desenvolvimento a partir de um território real, considerando suas características geográficas e a organização do trabalho dos ACSs.
+
+Entretanto, a implantação em ambiente assistencial depende de validações adicionais junto à Secretaria Municipal de Saúde e aos profissionais envolvidos, especialmente quanto ao acesso aos dados institucionais, à interoperabilidade com o e-SUS APS, à segurança das informações e à adequação das regras de planejamento.
+
+As propostas apresentadas constituem, portanto, um conjunto de requisitos e objetivos para a evolução do protótipo, não representando funcionalidades já implementadas nem uma especificação definitiva de implantação.
